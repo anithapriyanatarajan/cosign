@@ -24,6 +24,8 @@ type GenerateKeyPairOptions struct {
 	// KMS Key Management Service
 	KMS             string
 	OutputKeyPrefix string
+	// SigningAlgorithm is the experimental key algorithm to generate.
+	SigningAlgorithm string
 }
 
 var _ Interface = (*GenerateKeyPairOptions)(nil)
@@ -34,4 +36,6 @@ func (o *GenerateKeyPairOptions) AddFlags(cmd *cobra.Command) {
 		"create key pair in KMS service to use for signing")
 	cmd.Flags().StringVar(&o.OutputKeyPrefix, "output-key-prefix", "cosign",
 		"name used for generated .pub and .key files (defaults to `cosign`)")
+	cmd.Flags().StringVar(&o.SigningAlgorithm, "signing-algorithm", "",
+		"signing algorithm to use for the generated key pair (EXPERIMENTAL: `ml-dsa-65` for post-quantum ML-DSA; empty for the default ECDSA P-256)")
 }

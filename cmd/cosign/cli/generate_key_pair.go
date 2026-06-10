@@ -51,6 +51,9 @@ func GenerateKeyPair() *cobra.Command {
   # generate a key-pair in Kubernetes Secret
   cosign generate-key-pair k8s://[NAMESPACE]/[NAME]
 
+  # EXPERIMENTAL: generate a post-quantum ML-DSA-65 key-pair (key-based signing only)
+  cosign generate-key-pair --signing-algorithm ml-dsa-65
+
   # generate a key-pair in GitHub
   cosign generate-key-pair github://[OWNER]/[PROJECT_NAME]
 
@@ -72,7 +75,7 @@ CAVEATS:
 
 		PersistentPreRun: options.BindViper,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return generate.GenerateKeyPairCmd(cmd.Context(), o.KMS, o.OutputKeyPrefix, args)
+			return generate.GenerateKeyPairCmd(cmd.Context(), o.KMS, o.OutputKeyPrefix, o.SigningAlgorithm, args)
 		},
 	}
 

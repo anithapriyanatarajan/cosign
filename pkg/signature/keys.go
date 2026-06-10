@@ -129,6 +129,12 @@ func SignerVerifierFromKeyRef(ctx context.Context, keyRef string, pf cosign.Pass
 		}
 
 		if len(s.Data) > 0 {
+			// EXPERIMENTAL: post-quantum (ML-DSA) keys cannot be parsed by the
+			// classical x509/sigstore path, so detect them via the stored public
+			// key and load a CIRCL-backed SignerVerifier instead.
+			if cosign.IsExperimentalPQCPublicKeyPEM(s.Data["cosign.pub"]) {
+				return cosign.LoadPQCSignerVerifier(s.Data["cosign.key"], s.Data["cosign.password"])
+			}
 			return cosign.LoadPrivateKey(s.Data["cosign.key"], s.Data["cosign.password"], defaultLoadOptions)
 		}
 	case strings.HasPrefix(keyRef, gitlab.ReferenceScheme):
@@ -180,6 +186,11 @@ func PublicKeyFromKeyRefWithHashAlgo(ctx context.Context, keyRef string, hashAlg
 		}
 
 		if len(s.Data) > 0 {
+			// EXPERIMENTAL: post-quantum (ML-DSA) public keys are not understood
+			// by the classical verifier loader.
+			if cosign.IsExperimentalPQCPublicKeyPEM(s.Data["cosign.pub"]) {
+				return cosign.LoadPQCVerifier(s.Data["cosign.pub"])
+			}
 			return LoadPublicKeyRaw(s.Data["cosign.pub"], hashAlgorithm)
 		}
 	}

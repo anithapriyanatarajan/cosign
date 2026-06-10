@@ -43,7 +43,7 @@ var (
 )
 
 // nolint
-func GenerateKeyPairCmd(ctx context.Context, kmsVal string, outputKeyPrefixVal string, args []string) error {
+func GenerateKeyPairCmd(ctx context.Context, kmsVal string, outputKeyPrefixVal string, signingAlgorithm string, args []string) error {
 	privateKeyFileName := outputKeyPrefixVal + ".key"
 	publicKeyFileName := outputKeyPrefixVal + ".pub"
 
@@ -78,7 +78,7 @@ func GenerateKeyPairCmd(ctx context.Context, kmsVal string, outputKeyPrefixVal s
 
 		switch provider {
 		case "k8s":
-			return kubernetes.KeyPairSecret(ctx, targetRef, GetPass)
+			return kubernetes.KeyPairSecret(ctx, targetRef, signingAlgorithm, GetPass)
 		case gitlab.ReferenceScheme, github.ReferenceScheme:
 			return git.GetProvider(provider).PutSecret(ctx, targetRef, GetPass)
 		}
@@ -86,7 +86,16 @@ func GenerateKeyPairCmd(ctx context.Context, kmsVal string, outputKeyPrefixVal s
 		return fmt.Errorf("undefined provider: %s", provider)
 	}
 
-	keys, err := cosign.GenerateKeyPair(GetPass)
+	var keys *cosign.KeysBytes
+	var err error
+	switch {
+	case cosign.IsExperimentalPQCAlgorithm(signingAlgorithm):
+		keys, err = cosign.GeneratePQCKeyPair(signingAlgorithm, GetPass)
+	case signingAlgorithm != "":
+		return fmt.Errorf("unsupported --signing-algorithm %q for key-pair generation", signingAlgorithm)
+	default:
+		keys, err = cosign.GenerateKeyPair(GetPass)
+	}
 	if err != nil {
 		return err
 	}

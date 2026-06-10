@@ -51,13 +51,22 @@ func GetKeyPairSecret(ctx context.Context, k8sRef string) (*v1.Secret, error) {
 	return s, nil
 }
 
-func KeyPairSecret(ctx context.Context, k8sRef string, pf cosign.PassFunc) error {
+func KeyPairSecret(ctx context.Context, k8sRef string, signingAlgorithm string, pf cosign.PassFunc) error {
 	namespace, name, err := parseRef(k8sRef)
 	if err != nil {
 		return err
 	}
 	// now, generate the key in memory
-	keys, err := cosign.GenerateKeyPair(pf)
+	var keys *cosign.KeysBytes
+	switch {
+	case cosign.IsExperimentalPQCAlgorithm(signingAlgorithm):
+		// EXPERIMENTAL: post-quantum (ML-DSA) key pair.
+		keys, err = cosign.GeneratePQCKeyPair(signingAlgorithm, pf)
+	case signingAlgorithm != "":
+		return fmt.Errorf("unsupported --signing-algorithm %q for k8s key-pair generation", signingAlgorithm)
+	default:
+		keys, err = cosign.GenerateKeyPair(pf)
+	}
 	if err != nil {
 		return fmt.Errorf("generating key pair: %w", err)
 	}

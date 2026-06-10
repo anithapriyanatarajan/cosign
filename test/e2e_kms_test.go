@@ -53,7 +53,7 @@ func TestSecretsKMS(t *testing.T) {
 
 	prefix := path.Join(td, "test-kms")
 
-	must(generate.GenerateKeyPairCmd(ctx, kms, prefix, nil), t)
+	must(generate.GenerateKeyPairCmd(ctx, kms, prefix, "", nil), t)
 
 	pubKey := prefix + ".pub"
 	privKey := kms
